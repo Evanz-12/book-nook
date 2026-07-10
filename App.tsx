@@ -1,0 +1,160 @@
+import { NavigationContainer } from '@react-navigation/native';
+import {
+  createNativeStackNavigator,
+  NativeStackNavigationProp,
+} from '@react-navigation/native-stack';
+import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import { useFonts } from '@expo-google-fonts/playfair-display';
+import {
+  PlayfairDisplay_600SemiBold,
+  PlayfairDisplay_700Bold,
+} from '@expo-google-fonts/playfair-display';
+import { StatusBar } from 'expo-status-bar';
+import React from 'react';
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { colors, fonts } from './constants/theme';
+import BookDetailsScreen from './screens/BookDetailsScreen';
+import CartScreen from './screens/CartScreen';
+import CheckoutScreen from './screens/CheckoutScreen';
+import HomeScreen from './screens/HomeScreen';
+import LibraryScreen from './screens/LibraryScreen';
+import SearchScreen from './screens/SearchScreen';
+import useCartStore from './store/cartStore';
+import { MainTabParamList, RootStackParamList } from './types';
+
+const Stack = createNativeStackNavigator<RootStackParamList>();
+const Tab = createBottomTabNavigator<MainTabParamList>();
+
+const TAB_ICONS: Record<keyof MainTabParamList, string> = {
+  Home: '🏠',
+  Search: '🔍',
+  Cart: '🛒',
+  Library: '📚',
+};
+
+const CartTabIcon: React.FC<{ focused: boolean }> = ({ focused }) => {
+  const totalItems = useCartStore((state) => state.getTotalItems());
+
+  return (
+    <View>
+      <Text style={[styles.tabIcon, focused && styles.tabIconActive]}>
+        {TAB_ICONS.Cart}
+      </Text>
+      {totalItems > 0 && (
+        <View style={styles.badge} testID="cart-tab-badge">
+          <Text style={styles.badgeText}>{totalItems}</Text>
+        </View>
+      )}
+    </View>
+  );
+};
+
+const MainTabs: React.FC = () => {
+  return (
+    <Tab.Navigator
+      screenOptions={({ route }) => ({
+        headerShown: false,
+        tabBarStyle: styles.tabBar,
+        tabBarActiveTintColor: colors.primary,
+        tabBarInactiveTintColor: colors.textSecondary,
+        tabBarIcon: ({ focused }) =>
+          route.name === 'Cart' ? (
+            <CartTabIcon focused={focused} />
+          ) : (
+            <Text style={[styles.tabIcon, focused && styles.tabIconActive]}>
+              {TAB_ICONS[route.name]}
+            </Text>
+          ),
+      })}
+    >
+      <Tab.Screen name="Home" component={HomeScreen} />
+      <Tab.Screen name="Search" component={SearchScreen} />
+      <Tab.Screen name="Cart" component={CartScreen} />
+      <Tab.Screen name="Library" component={LibraryScreen} />
+    </Tab.Navigator>
+  );
+};
+
+export default function App() {
+  const [fontsLoaded] = useFonts({
+    PlayfairDisplay_600SemiBold,
+    PlayfairDisplay_700Bold,
+  });
+
+  if (!fontsLoaded) {
+    return (
+      <View style={styles.loading}>
+        <ActivityIndicator color={colors.primary} size="large" />
+      </View>
+    );
+  }
+
+  return (
+    <NavigationContainer>
+      <StatusBar style="light" />
+      <Stack.Navigator
+        screenOptions={{
+          headerStyle: { backgroundColor: colors.background },
+          headerTintColor: colors.textPrimary,
+          headerTitleStyle: { fontFamily: fonts.serifSemiBold },
+          headerShadowVisible: false,
+          contentStyle: { backgroundColor: colors.background },
+        }}
+      >
+        <Stack.Screen
+          name="MainTabs"
+          component={MainTabs}
+          options={{ headerShown: false }}
+        />
+        <Stack.Screen
+          name="BookDetails"
+          component={BookDetailsScreen}
+          options={{ title: 'Book Details' }}
+        />
+        <Stack.Screen
+          name="Checkout"
+          component={CheckoutScreen}
+          options={{ title: 'Checkout' }}
+        />
+      </Stack.Navigator>
+    </NavigationContainer>
+  );
+}
+
+const styles = StyleSheet.create({
+  loading: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: colors.background,
+  },
+  tabBar: {
+    backgroundColor: colors.card,
+    borderTopColor: colors.cardBorder,
+    borderTopWidth: 1,
+  },
+  tabIcon: {
+    fontSize: 20,
+    opacity: 0.6,
+  },
+  tabIconActive: {
+    opacity: 1,
+  },
+  badge: {
+    position: 'absolute',
+    top: -4,
+    right: -8,
+    backgroundColor: colors.error,
+    borderRadius: 8,
+    minWidth: 16,
+    height: 16,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 3,
+  },
+  badgeText: {
+    color: colors.textPrimary,
+    fontSize: 10,
+    fontWeight: '700',
+  },
+});
