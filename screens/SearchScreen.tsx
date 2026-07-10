@@ -1,7 +1,8 @@
+import { Ionicons } from '@expo/vector-icons';
 import { CompositeScreenProps } from '@react-navigation/native';
 import { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
@@ -11,6 +12,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import BookListRow from '../components/BookListRow';
 import { colors, fonts, radius } from '../constants/theme';
 import { useBooks } from '../hooks/useBooks';
@@ -21,7 +23,10 @@ type Props = CompositeScreenProps<
   NativeStackScreenProps<RootStackParamList>
 >;
 
+const SEARCH_DEBOUNCE_MS = 400;
+
 const SearchScreen: React.FC<Props> = ({ navigation }) => {
+  const insets = useSafeAreaInsets();
   const { books, loading, error, loadMore, refresh, search } = useBooks();
   const [searchText, setSearchText] = useState('');
   const [refreshing, setRefreshing] = useState(false);
@@ -29,6 +34,16 @@ const SearchScreen: React.FC<Props> = ({ navigation }) => {
   const handleSearchSubmit = useCallback(() => {
     search(searchText.trim() || 'fiction');
   }, [search, searchText]);
+
+  // Search live as the user types, so results update without needing to
+  // find/press the keyboard's return key first.
+  useEffect(() => {
+    const handle = setTimeout(() => {
+      search(searchText.trim() || 'fiction');
+    }, SEARCH_DEBOUNCE_MS);
+
+    return () => clearTimeout(handle);
+  }, [searchText, search]);
 
   const handleRefresh = useCallback(async () => {
     setRefreshing(true);
@@ -53,10 +68,18 @@ const SearchScreen: React.FC<Props> = ({ navigation }) => {
   const keyExtractor = useCallback((item: Book) => item.id, []);
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { paddingTop: insets.top }]}>
       <Text style={styles.screenTitle}>Search</Text>
 
       <View style={styles.searchRow}>
+        <Pressable onPress={handleSearchSubmit} hitSlop={8}>
+          <Ionicons
+            name="search"
+            size={18}
+            color={colors.textSecondary}
+            style={styles.searchIcon}
+          />
+        </Pressable>
         <TextInput
           style={styles.searchInput}
           placeholder="Search books..."
@@ -67,6 +90,15 @@ const SearchScreen: React.FC<Props> = ({ navigation }) => {
           returnKeyType="search"
           testID="search-input"
         />
+        {searchText.length > 0 && (
+          <Pressable onPress={() => setSearchText('')} hitSlop={8}>
+            <Ionicons
+              name="close-circle"
+              size={18}
+              color={colors.textSecondary}
+            />
+          </Pressable>
+        )}
       </View>
 
       {error && books.length === 0 ? (
@@ -121,19 +153,25 @@ const styles = StyleSheet.create({
     fontFamily: fonts.serif,
     color: colors.textPrimary,
     paddingHorizontal: 16,
-    paddingTop: 16,
+    paddingTop: 8,
     paddingBottom: 8,
   },
   searchRow: {
-    paddingHorizontal: 16,
-    paddingBottom: 8,
-  },
-  searchInput: {
+    flexDirection: 'row',
+    alignItems: 'center',
     backgroundColor: colors.card,
     borderRadius: radius.button,
     borderWidth: 1,
     borderColor: colors.cardBorder,
-    paddingHorizontal: 16,
+    marginHorizontal: 16,
+    marginBottom: 8,
+    paddingHorizontal: 12,
+  },
+  searchIcon: {
+    marginRight: 8,
+  },
+  searchInput: {
+    flex: 1,
     paddingVertical: 10,
     color: colors.textPrimary,
     fontSize: 14,

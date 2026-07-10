@@ -3,6 +3,7 @@ import { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React, { useCallback } from 'react';
 import { FlatList, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import CartItem from '../components/CartItem';
 import CheckoutButton from '../components/CheckoutButton';
 import { colors, fonts } from '../constants/theme';
@@ -19,6 +20,7 @@ type Props = CompositeScreenProps<
 >;
 
 const CartScreen: React.FC<Props> = ({ navigation }) => {
+  const insets = useSafeAreaInsets();
   const items = useCartStore((state) => state.items);
   const removeFromCart = useCartStore((state) => state.removeFromCart);
   const updateQuantity = useCartStore((state) => state.updateQuantity);
@@ -46,7 +48,7 @@ const CartScreen: React.FC<Props> = ({ navigation }) => {
 
   if (items.length === 0) {
     return (
-      <View style={styles.container}>
+      <View style={[styles.container, { paddingTop: insets.top }]}>
         <Text style={styles.screenTitle}>Your Cart</Text>
         <View style={styles.centered}>
           <Text style={styles.emptyText}>Your cart is empty.</Text>
@@ -56,7 +58,7 @@ const CartScreen: React.FC<Props> = ({ navigation }) => {
   }
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { paddingTop: insets.top }]}>
       <Text style={styles.screenTitle}>Your Cart</Text>
       <FlatList
         data={items}
@@ -83,7 +85,7 @@ const styles = StyleSheet.create({
     fontFamily: fonts.serif,
     color: colors.textPrimary,
     paddingHorizontal: 16,
-    paddingTop: 16,
+    paddingTop: 8,
     paddingBottom: 8,
   },
   list: {

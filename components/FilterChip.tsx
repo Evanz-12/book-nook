@@ -33,6 +33,12 @@ const styles = StyleSheet.create({
   },
   chipActive: {
     backgroundColor: colors.primary,
+    borderColor: colors.primary,
+    shadowColor: colors.primary,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.4,
+    shadowRadius: 5,
+    elevation: 4,
   },
   label: {
     fontSize: 13,

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { getMockBooksForQuery } from '../constants/mockData';
 import { fetchBooks } from '../services/api';
 import { Book } from '../types';
 
@@ -11,8 +12,22 @@ interface UseBooksResult {
   search: (query: string) => void;
 }
 
-export const useBooks = (initialQuery: string = 'fiction'): UseBooksResult => {
-  const [books, setBooks] = useState<Book[]>([]);
+interface UseBooksOptions {
+  // Pre-fills `books` with the local mock catalog so the screen isn't
+  // empty on first paint; real results replace it as soon as they arrive,
+  // and it stays on screen (instead of a blank error state) if the first
+  // fetch fails.
+  seedWithMockData?: boolean;
+}
+
+export const useBooks = (
+  initialQuery: string = 'fiction',
+  options: UseBooksOptions = {}
+): UseBooksResult => {
+  const { seedWithMockData = false } = options;
+  const [books, setBooks] = useState<Book[]>(
+    seedWithMockData ? getMockBooksForQuery(initialQuery) : []
+  );
   const [query, setQuery] = useState(initialQuery);
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(false);
@@ -49,8 +64,13 @@ export const useBooks = (initialQuery: string = 'fiction'): UseBooksResult => {
   );
 
   useEffect(() => {
+    // Show the genre-matched seed shelf immediately so switching chips
+    // never looks empty while the real fetch for the new query is in flight.
+    if (seedWithMockData) {
+      setBooks(getMockBooksForQuery(query));
+    }
     loadBooks(query, 1, false);
-  }, [query, loadBooks]);
+  }, [query, loadBooks, seedWithMockData]);
 
   const loadMore = useCallback(() => {
     if (loading || !hasMore) return;

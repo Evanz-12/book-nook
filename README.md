@@ -4,11 +4,16 @@ A React Native mobile app for a small independent bookstore, built for the Bumpa
 
 ## Features
 
-- Browse books pulled live from the Open Library API, organized into a Home feed with genre filter chips and a horizontally-scrolling shelf
-- A dedicated Search tab with a full-width list view (cover thumbnail, title, author, price, rating) and infinite-scroll pagination
-- Pull-to-refresh and skeleton loading states
+- Home is a Netflix/Wattpad-style feed: a swipeable featured banner, then multiple named horizontal shelves ("Because you like X", "Popular This Week", "New Arrivals") stacked vertically — genre filter chips at the top retarget every shelf at once
+- Home is seeded with a 60-book mock catalog (15 each across Mystery, Romance, Sci-Fi, Biography) so it's never empty on first paint — real Open Library results swap it in as soon as the API responds
+- Infinite-scroll pagination (20 books per page) on both the Home's primary shelf and the Search tab's list view
+- A dedicated Search tab with a full-width list view (cover thumbnail, title, author, price, rating) and debounced live search
+- Library tab with a pill tab switcher (Current Reads / Archive / Reading Lists) and a "Discover more books" banner — an honest empty state, since there's no purchase-history backend
+- A draggable, dismissible floating cart button (FAB) — snaps to whichever screen edge it's closer to, remembers where you left it, and reappears whenever the cart total goes up
+- Pull-to-refresh and loading states throughout
+- Consistent iconography via `@expo/vector-icons` (Ionicons) — tab bar, back button, ratings, and the fly-to-cart animation
 - Book details screen with cover, author, price, description, rating, and reviews
-- Add to Cart with a subtle Reanimated "fly to cart" animation that lands on the Cart tab icon
+- Add to Cart with a Reanimated "fly to cart" animation that flies from the book cover to the floating cart button, measuring both positions live so it lands correctly regardless of scroll position or where the FAB has been dragged
 - Cart tab with quantity controls, per-item and running totals, and a live badge showing item count
 - Checkout flow with an order summary and a success state that clears the cart
 - Full loading/error/empty states across every screen
@@ -18,7 +23,7 @@ A React Native mobile app for a small independent bookstore, built for the Bumpa
 
 | Layer            | Choice                                          |
 | ----------------- | ------------------------------------------------ |
-| Framework          | Expo (SDK 57) + React Native                     |
+| Framework          | Expo (SDK 54) + React Native                     |
 | Language           | TypeScript                                        |
 | Navigation         | React Navigation (bottom tabs nested in a native stack) |
 | State management   | Zustand                                           |
@@ -41,41 +46,51 @@ A React Native mobile app for a small independent bookstore, built for the Bumpa
 
 A couple of judgment calls made explicit for the reviewer:
 
-- **Home's "sections"**: rather than rendering several simultaneous Netflix-style rows (one per genre, each independently paginated), Home shows a single horizontally-scrolling shelf whose contents swap when a filter chip is tapped. This keeps the API call/pagination surface simple while still matching the row-of-cards + pill-filter visual language.
-- **Library tab**: reserved in the tab bar per the design spec, but there's no order-history persistence in this build, so it renders an honest empty state rather than fabricated data.
+- **Home's shelves share one data source**: "Because you like X", "Popular This Week", and "New Arrivals" are all derived (via different slices/orderings) from the same genre-filtered, paginated book list, rather than three independent live searches. Open Library has no separate "popular" or "new" endpoint, so this avoids tripling the API calls on every genre switch. The primary "Because you like X" shelf is the one that's paginated (scrolling it to the end calls `loadMore`); the other two are bounded, derived slices of that same data.
+- **Library tab**: reserved in the tab bar per the design spec, but there's no purchase/read-history backend in this build, so each tab is an honest empty state ("Books you purchase will appear here.") rather than showing sample books dressed up as real history — plus a real "Browse stories" link back to Home.
 - **Genres**: Open Library has no first-class genre field, so filter chips map to `subject:*` search queries (see `constants/categories.ts`).
+- **Mock catalog (`constants/mockData.ts`)**: 60 real, well-known titles (15 each across Mystery, Romance, Sci-Fi, Biography) with curated descriptions; price/rating/reviews are generated the same deterministic way as live results (`utils/seededMock.ts`). Their ids are prefixed `mock-` and are resolved locally by `useBookDetails` (not sent to the API), so tapping into one always works, even offline. If the live fetch fails, the seed catalog stays on screen with a small "Showing saved picks — retry" banner instead of a blank error page.
+- **Floating cart button**: a single instance rendered once at the app root (not per-screen) so its dragged position is always in real window coordinates — positioning it inside an individual screen's container previously caused its default spot to land off-screen, since that container is smaller than the full window (it excludes the tab bar and safe-area insets).
 
 ## Project Structure
 
 ```
 book-nook/
 ├── components/         # Presentational UI building blocks
-│   ├── BookCard.tsx           # Vertical card for Home's horizontal shelf
-│   ├── BookListRow.tsx        # Full-width row for Search's list view
+│   ├── ShelfBookCard.tsx       # Compact cover card for Home/Library's named shelves
+│   ├── FeaturedBanner.tsx      # Swipeable promo banner + pagination dots
+│   ├── BookListRow.tsx         # Full-width row for Search's list view
 │   ├── BookDetails.tsx
 │   ├── CartItem.tsx
 │   ├── FilterChip.tsx
 │   ├── PriceDisplay.tsx
+│   ├── Rating.tsx              # Ionicons star + value, shared by cards/details
+│   ├── CoverImage.tsx          # Image with loading spinner + Ionicons fallback
+│   ├── SectionHeader.tsx       # Shelf title + chevron "see all"
 │   ├── CheckoutButton.tsx
+│   ├── FloatingCartButton.tsx  # Draggable, dismissible cart FAB (rendered once, at app root)
 │   └── FlyToCartAnimation.tsx
 ├── screens/            # Route-level screens wired to navigation
-│   ├── HomeScreen.tsx
+│   ├── HomeScreen.tsx          # Featured banner + named horizontal shelves
 │   ├── SearchScreen.tsx
-│   ├── LibraryScreen.tsx
+│   ├── LibraryScreen.tsx       # Pill tabs + empty state + discover banner
 │   ├── BookDetailsScreen.tsx
 │   ├── CartScreen.tsx
 │   └── CheckoutScreen.tsx
 ├── store/
-│   └── cartStore.ts    # Zustand cart store
+│   ├── cartStore.ts    # Zustand cart store
+│   └── fabStore.ts     # Floating cart button position/dismissed state + measurement helper
 ├── hooks/
 │   ├── useBooks.ts         # List fetching + pagination + search
 │   └── useBookDetails.ts   # Single book fetching
 ├── services/
-│   └── api.ts          # Open Library API client + mock price/review generation
+│   └── api.ts          # Open Library API client
+├── utils/
+│   └── seededMock.ts   # Deterministic mock price/rating/reviews generator
 ├── constants/
 │   ├── theme.ts         # Color palette, typography, radius tokens
 │   ├── categories.ts    # Genre filter chips → search query mapping
-│   └── layout.ts        # Shared layout constants (e.g. cart tab icon position)
+│   └── mockData.ts      # 60-book seed catalog shown before live data arrives
 ├── types/
 │   └── index.ts         # Shared TypeScript interfaces + navigation param lists
 ├── __tests__/
@@ -83,7 +98,7 @@ book-nook/
 │   ├── CartStore.test.ts
 │   ├── api.test.ts
 │   └── Checkout.test.tsx
-└── App.tsx              # Root stack + bottom tab navigator + font loading
+└── App.tsx              # Root stack + bottom tab navigator + font loading + global FAB
 ```
 
 ## Setup Instructions
@@ -124,7 +139,7 @@ Open Library doesn't provide prices or reviews, so both are generated determinis
 | API integration             | `services/api.ts`, `hooks/useBooks.ts`, `hooks/useBookDetails.ts`    |
 | Navigation                  | `App.tsx` (bottom tabs nested in a native stack)                    |
 | Animation                   | `components/FlyToCartAnimation.tsx` (Reanimated)                    |
-| Performance                 | Paginated `FlatList`, `React.memo` on `BookCard`/`BookListRow`, `useCallback` handlers |
+| Performance                 | Paginated `FlatList` on Home's primary shelf and on Search, `React.memo` on `ShelfBookCard`/`BookListRow`, `useCallback` handlers |
 | Loading/error/empty states  | Every screen (skeletons, retry buttons, empty cart/library messages) |
 | Testing                     | `__tests__/` (store, component, API, and checkout coverage)          |
 | UI/UX polish                | Dark editorial theme, Playfair Display headings, consistent tokens via `constants/theme.ts` |

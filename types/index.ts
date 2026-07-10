@@ -7,6 +7,9 @@ export interface Book {
   description: string;
   rating: number;
   reviews: Review[];
+  // Set only on the local mock/seed catalog, matching a Category["query"]
+  // (see constants/categories.ts) so Home can filter seed books by genre.
+  category?: string;
 }
 
 export interface Review {

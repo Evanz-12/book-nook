@@ -1,5 +1,5 @@
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Pressable,
@@ -8,10 +8,10 @@ import {
   Text,
   View,
 } from 'react-native';
-import BookDetails from '../components/BookDetails';
+import BookDetails, { BookDetailsHandle } from '../components/BookDetails';
 import FlyToCartAnimation, { Point } from '../components/FlyToCartAnimation';
 import { colors, radius } from '../constants/theme';
-import { CART_ICON_POSITION } from '../constants/layout';
+import { measureFabPosition } from '../store/fabStore';
 import { useBookDetails } from '../hooks/useBookDetails';
 import useCartStore from '../store/cartStore';
 import { RootStackParamList } from '../types';
@@ -22,14 +22,27 @@ const BookDetailsScreen: React.FC<Props> = ({ route }) => {
   const { id } = route.params;
   const { book, loading, error } = useBookDetails(id);
   const addToCart = useCartStore((state) => state.addToCart);
+  const bookDetailsRef = useRef<BookDetailsHandle>(null);
 
   const [coverPosition, setCoverPosition] = useState<Point>({ x: 0, y: 0 });
+  const [cartPosition, setCartPosition] = useState<Point>({ x: 0, y: 0 });
   const [flyTrigger, setFlyTrigger] = useState(0);
 
   const handleAddToCart = useCallback(() => {
     if (!book) return;
     addToCart(book);
-    setFlyTrigger((prev) => prev + 1);
+
+    // Re-measure both endpoints at the moment of the tap (not just once on
+    // mount) so the animation starts from the cover's actual current
+    // position — even if the screen has been scrolled — and lands exactly
+    // on the floating cart button, which now lives at the app root.
+    bookDetailsRef.current?.measureCover((coverPos) => {
+      measureFabPosition((fabPos) => {
+        setCoverPosition(coverPos);
+        setCartPosition(fabPos);
+        setFlyTrigger((prev) => prev + 1);
+      });
+    });
   }, [addToCart, book]);
 
   if (loading) {
@@ -53,7 +66,7 @@ const BookDetailsScreen: React.FC<Props> = ({ route }) => {
   return (
     <View style={styles.container}>
       <ScrollView contentContainerStyle={styles.scrollContent}>
-        <BookDetails book={book} onCoverLayout={setCoverPosition} />
+        <BookDetails ref={bookDetailsRef} book={book} />
       </ScrollView>
 
       <Pressable
@@ -68,7 +81,7 @@ const BookDetailsScreen: React.FC<Props> = ({ route }) => {
         <FlyToCartAnimation
           trigger={flyTrigger}
           startPosition={coverPosition}
-          endPosition={CART_ICON_POSITION}
+          endPosition={cartPosition}
         />
       )}
     </View>

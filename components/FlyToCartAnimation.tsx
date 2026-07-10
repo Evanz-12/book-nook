@@ -1,5 +1,6 @@
+import { Ionicons } from '@expo/vector-icons';
 import React, { useEffect } from 'react';
-import { StyleSheet, Text } from 'react-native';
+import { StyleSheet } from 'react-native';
 import Animated, {
   Easing,
   runOnJS,
@@ -81,7 +82,7 @@ const FlyToCartAnimation: React.FC<FlyToCartAnimationProps> = ({
       pointerEvents="none"
       testID="fly-to-cart-animation"
     >
-      <Text style={styles.emoji}>📖</Text>
+      <Ionicons name="book" size={16} color={colors.background} />
     </Animated.View>
   );
 };
@@ -98,9 +99,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     zIndex: 999,
-  },
-  emoji: {
-    fontSize: 16,
+    elevation: 20,
   },
 });
 

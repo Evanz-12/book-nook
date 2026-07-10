@@ -1,7 +1,8 @@
 import React from 'react';
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { colors, fonts, radius } from '../constants/theme';
 import { CartItem as CartItemType } from '../types';
+import CoverImage from './CoverImage';
 import PriceDisplay from './PriceDisplay';
 
 interface CartItemProps {
@@ -19,11 +20,7 @@ const CartItem: React.FC<CartItemProps> = ({
 
   return (
     <View style={styles.card} testID={`cart-item-${book.id}`}>
-      <Image
-        source={{ uri: book.cover }}
-        style={styles.cover}
-        resizeMode="cover"
-      />
+      <CoverImage uri={book.cover} style={styles.cover} iconSize={20} />
       <View style={styles.info}>
         <Text style={styles.title} numberOfLines={2}>
           {book.title}
