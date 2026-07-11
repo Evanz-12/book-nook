@@ -602,8 +602,9 @@ const buildMockBook = (seed: MockBookSeed): Book => {
 
 export const MOCK_BOOKS: Book[] = MOCK_BOOK_SEEDS.map(buildMockBook);
 
-// "Fiction" is the broad/default chip and shows the full shelf; the other
-// genre chips filter down to just their category's seed books.
+// "All" is the broad/default chip (query 'fiction') and shows the full
+// shelf; the other genre chips filter down to just their category's seed
+// books.
 export const getMockBooksForQuery = (query: string): Book[] =>
   query === 'fiction'
     ? MOCK_BOOKS

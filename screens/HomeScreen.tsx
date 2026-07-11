@@ -74,12 +74,19 @@ const HomeScreen: React.FC<Props> = ({ navigation }) => {
   );
 
   const handleSeeAllPress = useCallback(() => {
-    handleCategoryPress(CATEGORIES[0]);
-  }, [handleCategoryPress]);
+    // Opens the Search tab pre-filtered to whichever genre this shelf is
+    // currently showing, so the chevron actually leads somewhere — it
+    // previously always reset back to "All" regardless of the active chip.
+    navigation.navigate('Search', {
+      query: activeCategory.query,
+      label: activeCategory.label,
+      key: Date.now(),
+    });
+  }, [navigation, activeCategory]);
 
   const handleRefresh = useCallback(async () => {
     setRefreshing(true);
-    refresh();
+    await refresh();
     setRefreshing(false);
   }, [refresh]);
 
@@ -123,6 +130,7 @@ const HomeScreen: React.FC<Props> = ({ navigation }) => {
           refreshing={refreshing}
           onRefresh={handleRefresh}
           tintColor={colors.primary}
+          colors={[colors.primary]}
         />
       }
     >
@@ -178,7 +186,10 @@ const HomeScreen: React.FC<Props> = ({ navigation }) => {
           <FeaturedBanner books={featuredBooks} onPress={handleBookPress} />
 
           <SectionHeader
-            title={`Because you like ${activeCategory.label}`}
+            title={
+              activeCategory.shelfTitle ??
+              `Because you like ${activeCategory.label}`
+            }
             onSeeAllPress={handleSeeAllPress}
           />
           <FlatList

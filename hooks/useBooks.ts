@@ -8,7 +8,7 @@ interface UseBooksResult {
   loading: boolean;
   error: string | null;
   loadMore: () => void;
-  refresh: () => void;
+  refresh: () => Promise<void>;
   search: (query: string) => void;
 }
 
@@ -81,7 +81,11 @@ export const useBooks = (
 
   const refresh = useCallback(() => {
     setPage(1);
-    loadBooks(query, 1, false);
+    // Returned so callers (pull-to-refresh handlers) can await it — without
+    // this, `setRefreshing(false)` ran in the same tick as `setRefreshing(true)`,
+    // so RefreshControl's spinner never had a moment where `refreshing` was
+    // actually true long enough to render.
+    return loadBooks(query, 1, false);
   }, [query, loadBooks]);
 
   const search = useCallback((newQuery: string) => {

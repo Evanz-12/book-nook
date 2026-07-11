@@ -36,10 +36,22 @@ export interface CartState {
 
 import { NavigatorScreenParams } from '@react-navigation/native';
 
+export interface SearchParams {
+  // Open Library query to run immediately (e.g. from a Home shelf's
+  // "See all" chevron) rather than waiting for the user to type.
+  query: string;
+  // Human-readable label shown in the search box for that query.
+  label: string;
+  // Distinguishes repeat navigations to the *same* category so the
+  // driven search re-fires even if the params would otherwise be
+  // identical to last time.
+  key: number;
+}
+
 // Bottom tab navigator nested inside the root stack.
 export type MainTabParamList = {
   Home: undefined;
-  Search: undefined;
+  Search: SearchParams | undefined;
   Cart: undefined;
   Library: undefined;
 };

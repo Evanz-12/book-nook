@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { CompositeScreenProps } from '@react-navigation/native';
 import { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
@@ -25,11 +25,25 @@ type Props = CompositeScreenProps<
 
 const SEARCH_DEBOUNCE_MS = 400;
 
-const SearchScreen: React.FC<Props> = ({ navigation }) => {
+const SearchScreen: React.FC<Props> = ({ navigation, route }) => {
   const insets = useSafeAreaInsets();
   const { books, loading, error, loadMore, refresh, search } = useBooks();
-  const [searchText, setSearchText] = useState('');
+  const [searchText, setSearchText] = useState(route.params?.label ?? '');
   const [refreshing, setRefreshing] = useState(false);
+
+  // When arriving from a Home shelf's "See all" chevron, run that genre's
+  // real query immediately and skip the very next debounced search below
+  // (which would otherwise re-search using the friendly label text, e.g.
+  // "Mystery", instead of the actual query, e.g. "subject:mystery").
+  const skipNextDebounceRef = useRef(false);
+
+  useEffect(() => {
+    if (!route.params?.query) return;
+    setSearchText(route.params.label);
+    search(route.params.query);
+    skipNextDebounceRef.current = true;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [route.params?.key]);
 
   const handleSearchSubmit = useCallback(() => {
     search(searchText.trim() || 'fiction');
@@ -38,6 +52,11 @@ const SearchScreen: React.FC<Props> = ({ navigation }) => {
   // Search live as the user types, so results update without needing to
   // find/press the keyboard's return key first.
   useEffect(() => {
+    if (skipNextDebounceRef.current) {
+      skipNextDebounceRef.current = false;
+      return;
+    }
+
     const handle = setTimeout(() => {
       search(searchText.trim() || 'fiction');
     }, SEARCH_DEBOUNCE_MS);
@@ -47,7 +66,7 @@ const SearchScreen: React.FC<Props> = ({ navigation }) => {
 
   const handleRefresh = useCallback(async () => {
     setRefreshing(true);
-    refresh();
+    await refresh();
     setRefreshing(false);
   }, [refresh]);
 
