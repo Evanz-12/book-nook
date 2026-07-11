@@ -12,7 +12,7 @@ import {
 } from '@expo-google-fonts/playfair-display';
 import { StatusBar } from 'expo-status-bar';
 import React from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import FloatingCartButton from './components/FloatingCartButton';
 import { colors, fonts } from './constants/theme';
@@ -38,12 +38,6 @@ const TAB_ICON_NAMES: Record<
   Cart: { active: 'cart', inactive: 'cart-outline' },
   Library: { active: 'library', inactive: 'library-outline' },
 };
-
-const BackButton: React.FC<{ onPress: () => void }> = ({ onPress }) => (
-  <Pressable onPress={onPress} hitSlop={12} testID="header-back-button">
-    <Ionicons name="arrow-back" size={24} color={colors.textPrimary} />
-  </Pressable>
-);
 
 const CartTabIcon: React.FC<{ focused: boolean; color: string; size: number }> = ({
   focused,
@@ -126,6 +120,15 @@ export default function App() {
             headerTitleStyle: { fontFamily: fonts.serifSemiBold },
             headerShadowVisible: false,
             contentStyle: { backgroundColor: colors.background },
+            // Android's native header convention left-aligns the title by
+            // default (iOS centers it) — force centered on both so
+            // "Book Details" / "Checkout" match between platforms.
+            headerTitleAlign: 'center',
+            // Use React Navigation's own native back button (correct,
+            // platform-conventional placement/spacing on both iOS and
+            // Android) instead of a custom headerLeft — "minimal" hides
+            // the previous screen's title next to the icon.
+            headerBackButtonDisplayMode: 'minimal',
           }}
         >
           <Stack.Screen
@@ -136,22 +139,12 @@ export default function App() {
           <Stack.Screen
             name="BookDetails"
             component={BookDetailsScreen}
-            options={({ navigation }) => ({
-              title: 'Book Details',
-              headerLeft: () => (
-                <BackButton onPress={() => navigation.goBack()} />
-              ),
-            })}
+            options={{ title: 'Book Details' }}
           />
           <Stack.Screen
             name="Checkout"
             component={CheckoutScreen}
-            options={({ navigation }) => ({
-              title: 'Checkout',
-              headerLeft: () => (
-                <BackButton onPress={() => navigation.goBack()} />
-              ),
-            })}
+            options={{ title: 'Checkout' }}
           />
         </Stack.Navigator>
       </NavigationContainer>

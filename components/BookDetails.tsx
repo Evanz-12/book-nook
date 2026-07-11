@@ -2,6 +2,7 @@ import React, { forwardRef, useImperativeHandle, useRef } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { colors, fonts, radius } from '../constants/theme';
 import { Book } from '../types';
+import { stripMarkdown } from '../utils/stripMarkdown';
 import CoverImage from './CoverImage';
 import PriceDisplay from './PriceDisplay';
 import Rating from './Rating';
@@ -33,7 +34,12 @@ const BookDetails = forwardRef<BookDetailsHandle, BookDetailsProps>(
       <View>
         <View style={styles.header}>
           <View ref={coverRef}>
-            <CoverImage uri={book.cover} style={styles.cover} iconSize={36} />
+            <CoverImage
+              uri={book.cover}
+              style={styles.cover}
+              iconSize={36}
+              title={book.title}
+            />
           </View>
           <View style={styles.headerInfo}>
             <Text style={styles.title}>{book.title}</Text>
@@ -50,7 +56,9 @@ const BookDetails = forwardRef<BookDetailsHandle, BookDetailsProps>(
 
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Description</Text>
-          <Text style={styles.description}>{book.description}</Text>
+          <Text style={styles.description}>
+            {stripMarkdown(book.description)}
+          </Text>
         </View>
 
         <View style={styles.section}>

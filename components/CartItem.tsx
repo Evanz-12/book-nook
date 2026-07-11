@@ -20,7 +20,12 @@ const CartItem: React.FC<CartItemProps> = ({
 
   return (
     <View style={styles.card} testID={`cart-item-${book.id}`}>
-      <CoverImage uri={book.cover} style={styles.cover} iconSize={20} />
+      <CoverImage
+        uri={book.cover}
+        style={styles.cover}
+        iconSize={20}
+        title={book.title}
+      />
       <View style={styles.info}>
         <Text style={styles.title} numberOfLines={2}>
           {book.title}

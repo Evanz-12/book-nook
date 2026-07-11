@@ -22,7 +22,7 @@ const ShelfBookCard: React.FC<ShelfBookCardProps> = ({ book, onPress }) => {
       testID={`shelf-book-card-${book.id}`}
     >
       <View style={styles.coverShadow}>
-        <CoverImage uri={book.cover} style={styles.cover} />
+        <CoverImage uri={book.cover} style={styles.cover} title={book.title} />
       </View>
       <Text style={styles.title} numberOfLines={1}>
         {book.title}

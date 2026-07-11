@@ -74,7 +74,11 @@ const FeaturedBanner: React.FC<FeaturedBannerProps> = ({ books, onPress }) => {
                   </Text>
                 </View>
                 <View style={styles.coverShadow}>
-                  <CoverImage uri={book.cover} style={styles.cover} />
+                  <CoverImage
+                    uri={book.cover}
+                    style={styles.cover}
+                    title={book.title}
+                  />
                 </View>
               </LinearGradient>
             </Pressable>

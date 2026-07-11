@@ -20,7 +20,12 @@ const BookListRow: React.FC<BookListRowProps> = ({ book, onPress }) => {
       onPress={() => onPress(book)}
       testID={`book-row-${book.id}`}
     >
-      <CoverImage uri={book.cover} style={styles.coverContainer} iconSize={22} />
+      <CoverImage
+        uri={book.cover}
+        style={styles.coverContainer}
+        iconSize={22}
+        title={book.title}
+      />
       <View style={styles.info}>
         <Text style={styles.title} numberOfLines={2}>
           {book.title}

@@ -44,11 +44,23 @@ const useFabStore = create<FabState>((set) => ({
   dismiss: () => set({ dismissed: true }),
 }));
 
+const totalQuantity = (items: { quantity: number }[]): number =>
+  items.reduce((sum, item) => sum + item.quantity, 0);
+
 // Bring the FAB back whenever the cart's item count goes up, regardless of
 // which screen or control (Add to Cart, the Cart screen's + stepper, etc.)
 // caused the increase.
+//
+// Compares `state.items`/`prevState.items` directly rather than calling
+// `getTotalItems()` on each — that method reads the store's *current*
+// items on every call, so `prevState.getTotalItems()` doesn't return a
+// snapshot of the old total, it silently returns the same (new) total as
+// `state.getTotalItems()` since Zustand carries the same function
+// reference forward across updates. That made this comparison always
+// false, so a dismissed FAB never came back until something else (e.g.
+// navigating to the Cart screen, which re-reads live state) rendered it.
 useCartStore.subscribe((state, prevState) => {
-  if (state.getTotalItems() > prevState.getTotalItems()) {
+  if (totalQuantity(state.items) > totalQuantity(prevState.items)) {
     useFabStore.setState({ dismissed: false });
   }
 });

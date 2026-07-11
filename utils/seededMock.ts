@@ -50,9 +50,23 @@ export const generateMockPrice = (id: string): number => {
 export const generateMockReviews = (id: string): Review[] => {
   const random = createSeededRandom(hashSeed(id + 'reviews'));
   const count = 2 + Math.floor(random() * 3); // 2-4 reviews
+
+  // Shuffle a copy of the reviewer pool (Fisher-Yates) and take the first
+  // `count` names, so a single book's reviews never repeat the same
+  // reviewer — independent random draws per review previously allowed
+  // that (e.g. "Taylor Chen" showing up twice on the same book).
+  const shuffledReviewers = [...MOCK_REVIEWERS];
+  for (let i = shuffledReviewers.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [shuffledReviewers[i], shuffledReviewers[j]] = [
+      shuffledReviewers[j],
+      shuffledReviewers[i],
+    ];
+  }
+
   return Array.from({ length: count }, (_, index) => ({
     id: `${id}-review-${index}`,
-    user: MOCK_REVIEWERS[Math.floor(random() * MOCK_REVIEWERS.length)],
+    user: shuffledReviewers[index],
     comment: MOCK_COMMENTS[Math.floor(random() * MOCK_COMMENTS.length)],
     rating: 3 + Math.floor(random() * 3), // 3-5 stars
   }));
