@@ -1,6 +1,27 @@
-# 📚 The Book Nook
+# The Book Nook
 
-A React Native mobile app for a small independent bookstore, built for the Bumpa engineering assessment. Customers can browse a live catalog of books, view details and reviews, manage a shopping cart, and check out — all wrapped in a dark, editorial UI with a dusty steel-blue accent and serif book titles.
+**Cross-platform mobile bookstore · React Native · Expo · TypeScript**
+
+A mobile storefront that lets readers discover books, browse a live catalog, search titles, view book details, manage their cart and complete a simulated checkout. Built as a mobile engineering assessment, it demonstrates API integration, reusable UI components, navigation, state management and automated testing.
+
+[Developer portfolio](https://evansthedev.vercel.app) · [Features](#features) · [Run locally](#setup-instructions) · [Tests](#running-tests)
+
+> **Project scope:** The catalog uses the Open Library API; prices, ratings and reviews are simulated. Checkout does not process real payments, and purchase history is not connected to a backend.
+
+## Architecture
+
+```mermaid
+flowchart TD
+    A[React Native screens] --> B[Shared UI components]
+    A --> C[Data hooks]
+    C --> D[Open Library API client]
+    D --> E[Open Library]
+    A --> F[Zustand stores]
+    F --> G[Cart and checkout state]
+    D --> H[Deterministic mock metadata]
+```
+
+The application separates route-level screens, reusable UI, API services, typed models and global state. The initial seed catalog provides a useful first screen while live results load.
 
 ## Features
 
@@ -103,6 +124,8 @@ book-nook/
 
 ## Setup Instructions
 
+Install Node.js and use an Expo SDK 54-compatible development environment. If your installed Expo Go version is incompatible, use a compatible development build or emulator.
+
 ```bash
 git clone https://github.com/Evanz-12/book-nook.git
 cd book-nook
@@ -110,7 +133,7 @@ npm install
 npx expo start
 ```
 
-Scan the QR code with **Expo Go** on an Android device to run the app, or press `a` in the terminal to launch an Android emulator.
+Scan the QR code with a compatible **Expo Go** app, or launch the Android emulator with `npm run android`. On macOS with an iOS simulator configured, use `npm run ios`.
 
 ## Running Tests
 
@@ -130,7 +153,7 @@ Book data comes from the free [Open Library API](https://openlibrary.org/develop
 
 Open Library doesn't provide prices or reviews, so both are generated deterministically from a seeded hash of each book's id — the same book always gets the same mock price, rating, and reviews across renders and sessions.
 
-## Assessment Areas Addressed
+## Engineering Highlights
 
 | Area                       | Where                                                              |
 | -------------------------- | ------------------------------------------------------------------- |
